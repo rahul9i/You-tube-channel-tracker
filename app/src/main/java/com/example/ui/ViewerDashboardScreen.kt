@@ -6,7 +6,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -68,13 +69,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -612,38 +617,113 @@ private fun EmptyViewerState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        val primaryColor = MaterialTheme.colorScheme.primary
+        val secondaryColor = MaterialTheme.colorScheme.secondary
+        val cardBg = MaterialTheme.colorScheme.surfaceContainerHigh
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 10f)
                 .clip(RoundedCornerShape(26.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surfaceContainer,
+                            cardBg,
+                            primaryColor.copy(alpha = 0.16f)
+                        )
+                    )
+                )
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
                     shape = RoundedCornerShape(26.dp)
-                )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_empty_channels),
-                contentDescription = stringResource(R.string.empty_title),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.78f)
-                            )
-                        )
+            // Pure Compose vector broadcast-pulse artwork (zero external image files needed)
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val cx = size.width * 0.5f
+                val cy = size.height * 0.46f
+
+                drawCircle(
+                    color = primaryColor.copy(alpha = 0.14f),
+                    radius = size.minDimension * 0.52f,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.dp.toPx())
+                )
+                drawCircle(
+                    color = secondaryColor.copy(alpha = 0.20f),
+                    radius = size.minDimension * 0.36f,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.dp.toPx())
+                )
+
+                // Stylized bar chart bars in background
+                val barHeights = listOf(0.20f, 0.32f, 0.26f, 0.44f, 0.36f, 0.52f, 0.42f)
+                val barWidth = size.width * 0.045f
+                val gap = size.width * 0.032f
+                val totalW = barHeights.size * barWidth + (barHeights.size - 1) * gap
+                val startX = (size.width - totalW) / 2f
+                val baseY = size.height * 0.80f
+
+                barHeights.forEachIndexed { idx, frac ->
+                    val h = size.height * frac * 0.55f
+                    drawRoundRect(
+                        color = if (idx % 2 == 0) primaryColor.copy(alpha = 0.22f)
+                        else secondaryColor.copy(alpha = 0.22f),
+                        topLeft = Offset(startX + idx * (barWidth + gap), baseY - h),
+                        size = Size(barWidth, h),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
                     )
-            )
+                }
+
+                // Crisp live pulse line across center
+                val pulse = Path().apply {
+                    moveTo(size.width * 0.08f, cy)
+                    lineTo(size.width * 0.26f, cy)
+                    lineTo(size.width * 0.32f, cy - size.height * 0.11f)
+                    lineTo(size.width * 0.38f, cy + size.height * 0.08f)
+                    lineTo(size.width * 0.43f, cy)
+                    moveTo(size.width * 0.57f, cy)
+                    lineTo(size.width * 0.62f, cy - size.height * 0.09f)
+                    lineTo(size.width * 0.68f, cy + size.height * 0.10f)
+                    lineTo(size.width * 0.74f, cy)
+                    lineTo(size.width * 0.92f, cy)
+                }
+                drawPath(
+                    path = pulse,
+                    color = secondaryColor.copy(alpha = 0.85f),
+                    style = Stroke(
+                        width = 3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
+                )
+            }
+
+            // Center crimson play pulse emblem
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = primaryColor,
+                modifier = Modifier
+                    .padding(bottom = 14.dp)
+                    .size(width = 76.dp, height = 54.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.PlayArrow,
+                        contentDescription = stringResource(R.string.empty_title),
+                        tint = Color.White,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
+
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.background.copy(alpha = 0.76f),
+                color = MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(14.dp)
@@ -656,7 +736,7 @@ private fun EmptyViewerState(
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = secondaryColor,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
