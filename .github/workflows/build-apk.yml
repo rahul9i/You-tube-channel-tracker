@@ -23,46 +23,113 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
-
-      - name: Set up Gradle
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
 
-      - name: Ensure debug signing keystore on runner
+      - name: Configure Android SDK and install API 37
+        shell: bash
         run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
-            else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -keypass android \
-                -alias androiddebugkey \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
+          set -eo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+
+          # Locate sdkmanager on runner
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_DIR/cmdline-tools/bin/sdkmanager" \
+            "$(command -v sdkmanager || true)"; do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
             fi
+          done
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Downloading Android command-line tools..."
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+            mv /tmp/cmdline-tools/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools /tmp/cmdline-tools.zip
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
+
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37.0" \
+            || "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-37" \
+            || "$SDKMANAGER" --sdk_root="$SDK_DIR" --channel=1 "platforms;android-37.0" \
+            || "$SDKMANAGER" --sdk_root="$SDK_DIR" --channel=2 "platforms;android-37.0" \
+            || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "build-tools;37.0.0" \
+            || "$SDKMANAGER" --sdk_root="$SDK_DIR" "build-tools;36.0.0" \
+            || true
+
+          echo "Installed platforms:"
+          ls -la "$SDK_DIR/platforms" || true
+          echo "Installed build-tools:"
+          ls -la "$SDK_DIR/build-tools" || true
+
+      - name: Ensure valid debug signing keystore on runner
+        shell: bash
+        run: |
+          set -eo pipefail
+          if [ -f debug.keystore ] && keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "Using existing debug.keystore"
+            exit 0
+          fi
+
+          if [ -f debug.keystore.base64 ]; then
+            echo "Decoding debug.keystore.base64"
+            rm -f debug.keystore
+            base64 -d debug.keystore.base64 > debug.keystore || true
+          fi
+
+          if [ ! -f debug.keystore ] || ! keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
+            echo "Generating temporary debug.keystore for CI build"
+            rm -f debug.keystore
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Ensure .env exists for Secrets Gradle Plugin
+        shell: bash
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
           fi
 
       - name: Build Debug APK
+        shell: bash
         run: |
-          if [ -f ./gradlew ]; then
+          set -eo pipefail
+          java -version
+          if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
             ./gradlew :app:assembleDebug --no-daemon --stacktrace
           else
+            echo "Wrapper jar missing — running with pre-installed Gradle 9.3.1"
             gradle :app:assembleDebug --no-daemon --stacktrace
           fi
 
       - name: Prepare APK filename
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ChannelPulse.apk
+        shell: bash
+        run: |
+          set -eo pipefail
+          ls -lh app/build/outputs/apk/debug/
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ChannelPulse.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
