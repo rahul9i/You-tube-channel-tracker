@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">ChannelPulse</string>
+
+    <!-- Header & Privacy -->
+    <string name="viewer_badge">Private Viewer • On-device only</string>
+    <string name="header_subtitle">Live public stats • No sign-in</string>
+    <string name="refresh_all">Refresh all</string>
+    <string name="refresh">Refresh</string>
+    <string name="add_channel">Add Channel</string>
+    <string name="add_channels_action">Add</string>
+
+    <!-- Summary Metrics -->
+    <string name="stat_channels">Channels</string>
+    <string name="stat_subscribers">Total Subs</string>
+    <string name="stat_latest_views">Recent Views</string>
+    <string name="stat_long_views">Long Views</string>
+    <string name="stat_short_views">Short Views</string>
+    <string name="subs_short">subs</string>
+    <string name="views_short">views</string>
+    <string name="likes_short">likes</string>
+    <string name="comments_short">comments</string>
+    <string name="comments_off">Off</string>
+    <string name="subscribers_hidden">Hidden</string>
+
+    <!-- Videos -->
+    <string name="latest_two_videos">Latest 2 Long &amp; Short</string>
+    <string name="long_form_label">LONG FORM</string>
+    <string name="short_form_label">SHORT FORM</string>
+    <string name="long_badge">LONG</string>
+    <string name="short_badge">SHORT</string>
+    <string name="filter_all">All</string>
+    <string name="filter_long">Long</string>
+    <string name="filter_short">Shorts</string>
+    <string name="latest_badge">LATEST</string>
+    <string name="prev_badge">PREV</string>
+    <string name="no_videos_found">No recent public uploads found yet.</string>
+    <string name="no_long_found">No recent long-form videos.</string>
+    <string name="no_short_found">No recent Shorts found.</string>
+    <string name="watch_on_youtube">Open on YouTube</string>
+    <string name="open_channel">Open Channel</string>
+
+    <!-- Search & Sort -->
+    <string name="search_hint">Search channels or @handles…</string>
+    <string name="sort_recent">Saved</string>
+    <string name="sort_subs">Most Subs</string>
+    <string name="sort_views">Top Views</string>
+    <string name="no_search_matches">No saved channels match your search.</string>
+
+    <!-- Empty State -->
+    <string name="empty_title">Watch your channels privately</string>
+    <string name="empty_subtitle">No login, no database. Add any YouTube @handle, link, or ID to view subscribers plus your latest 2 videos\' views, likes, and comments.</string>
+    <string name="empty_cta">Add Your First Channel</string>
+    <string name="empty_tip_handles">Tip: You can paste multiple channels at once, one per line.</string>
+
+    <!-- Add Channel Sheet -->
+    <string name="add_sheet_title">Add YouTube Channels</string>
+    <string name="add_sheet_subtitle">Paste a @handle, channel link, or UC… ID. Add several at once by putting one per line.</string>
+    <string name="input_label">Channel @handle, URL, or ID</string>
+    <string name="input_placeholder">@ChannelOne\nhttps://youtube.com/@ChannelTwo</string>
+    <string name="paste_clipboard">Paste</string>
+    <string name="accent_color_label">Card accent</string>
+    <string name="fetching_channel">Fetching public stats…</string>
+    <string name="add_and_track">Track Channel</string>
+    <string name="add_multiple_count">Track %1$d Channels</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="retry">Retry</string>
+    <string name="remove">Remove</string>
+    <string name="remove_channel_title">Remove channel?</string>
+    <string name="remove_channel_body">This removes %1$s from your private list on this device.</string>
+    <string name="more_options">More options</string>
+    <string name="clear_search">Clear search</string>
+
+    <!-- Status & Messages -->
+    <string name="refreshing_all">Refreshing public stats…</string>
+    <string name="updated_just_now">Updated just now</string>
+    <string name="updated_mins_ago">Updated %1$dm ago</string>
+    <string name="updated_hours_ago">Updated %1$dh ago</string>
+    <string name="updated_days_ago">Updated %1$dd ago</string>
+    <string name="not_updated_yet">Not fetched yet</string>
+    <string name="err_empty_input">Enter at least one @handle, YouTube link, or channel ID.</string>
+    <string name="err_channel_exists">All entered channels are already in your list.</string>
+    <string name="err_fetch_failed">Could not load public stats. Check the handle or internet connection.</string>
+    <string name="err_channel_not_found">Channel not found. Try pasting the full youtube.com/@handle link.</string>
+    <string name="added_snackbar">Added %1$d channel(s) to your viewer list.</string>
+    <string name="removed_snackbar">Removed %1$s.</string>
+    <string name="open_link_failed">Could not open YouTube link on this device.</string>
+    <string name="no_clipboard_text">Clipboard is empty.</string>
+    <string name="channel_details">Channel details</string>
+    <string name="total_videos_label">%1$s videos</string>
+    <string name="combined_latest_views">Combined Latest 2 Views</string>
+    <string name="viewer_footer_note">All data is fetched live from public YouTube pages and kept privately on this device. No account or cloud database is used.</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "ChannelPulse",
+  "description": "Private on-device YouTube channel viewer. Track subscriber counts and latest 2 video views with no sign-in and no database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
