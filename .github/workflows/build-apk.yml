@@ -12,6 +12,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -36,7 +37,6 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-          # Locate sdkmanager on runner
           SDKMANAGER=""
           for candidate in \
             "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
@@ -49,7 +49,6 @@ jobs:
           done
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "Downloading Android command-line tools..."
             mkdir -p "$SDK_DIR/cmdline-tools"
             curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
             unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
@@ -70,9 +69,7 @@ jobs:
             || "$SDKMANAGER" --sdk_root="$SDK_DIR" "build-tools;36.0.0" \
             || true
 
-          echo "Installed platforms:"
           ls -la "$SDK_DIR/platforms" || true
-          echo "Installed build-tools:"
           ls -la "$SDK_DIR/build-tools" || true
 
       - name: Ensure valid debug signing keystore on runner
@@ -83,15 +80,11 @@ jobs:
             echo "Using existing debug.keystore"
             exit 0
           fi
-
           if [ -f debug.keystore.base64 ]; then
-            echo "Decoding debug.keystore.base64"
             rm -f debug.keystore
             base64 -d debug.keystore.base64 > debug.keystore || true
           fi
-
           if [ ! -f debug.keystore ] || ! keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey > /dev/null 2>&1; then
-            echo "Generating temporary debug.keystore for CI build"
             rm -f debug.keystore
             keytool -genkeypair -v \
               -keystore debug.keystore \
@@ -112,23 +105,46 @@ jobs:
           fi
 
       - name: Build Debug APK
+        id: build_step
         shell: bash
         run: |
           set -eo pipefail
-          java -version
+          GRADLE_ARGS=(
+            ":app:assembleDebug"
+            "--no-daemon"
+            "-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8"
+            "-Dorg.gradle.configuration-cache=false"
+            "-Dorg.gradle.parallel=false"
+            "-Dorg.gradle.workers.max=2"
+          )
+
           if [ -f ./gradlew ] && [ -f ./gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+            ./gradlew "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/gradle-build.log
           else
             echo "Wrapper jar missing — running with pre-installed Gradle 9.3.1"
-            gradle :app:assembleDebug --no-daemon --stacktrace
+            gradle "${GRADLE_ARGS[@]}" 2>&1 | tee /tmp/gradle-build.log
           fi
+
+      - name: Show short error summary on failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### Build Error Summary"
+            echo '```text'
+            if [ -f /tmp/gradle-build.log ]; then
+              grep -nE "FAILURE:|What went wrong:|> |e: |ERROR:|AAPT:|Exception:|Caused by:" /tmp/gradle-build.log | head -n 45 || tail -n 45 /tmp/gradle-build.log
+            else
+              echo "No /tmp/gradle-build.log found."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare APK filename
         shell: bash
         run: |
           set -eo pipefail
-          ls -lh app/build/outputs/apk/debug/
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ChannelPulse.apk
 
       - name: Upload APK Artifact
